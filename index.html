@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Agenda & Caixa Pro — Gestão de Estúdio</title>
+
+  <!-- Metadados e Ícones PWA para Instalação no Celular -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <meta name="theme-color" content="#B85D75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #FDF9F9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #FAF3F5;
+      --border-soft: #F3D8DF;
+      --text-main: #3D232B;
+      --text-muted: #7D5A64;
+
+      /* Variáveis dinâmicas sincronizadas com a cor escolhida pelo usuário */
+      --brand-primary: #B85D75;
+      --brand-secondary: #C59B5F;
+      --brand-soft: rgba(184, 93, 117, 0.12);
+      --brand-border: rgba(184, 93, 117, 0.35);
+      --brand-text: #B85D75;
+      --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B85D75' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      touch-action: manipulation;
+      overflow-x: hidden;
+      max-width: 100vw;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    input, select, textarea, button {
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    input[type="date"], input[type="time"] {
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    /* Listas suspensas (<select>) seguindo as cores escolhidas pelo usuário */
+    select.brand-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--text-main);
+      font-weight: 600;
+      background-image: var(--select-arrow);
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      background-size: 0.95rem;
+      padding-right: 2rem;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    select.brand-select:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 2px var(--brand-soft);
+    }
+
+    select.brand-select option {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .app-subcard {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .app-input {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .app-input:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 2px var(--brand-soft);
+    }
+
+    .btn-brand-grad {
+      background: linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-secondary) 100%);
+      color: #FFFFFF;
+    }
+
+    .btn-brand-soft {
+      background-color: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-text);
+    }
+
+    .badge-brand-soft {
+      background-color: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-text);
+    }
+
+    .text-brand-primary {
+      color: var(--brand-text);
+    }
+
+    .text-brand-secondary {
+      color: var(--brand-secondary);
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    /* Animações da Tela de Abertura (Splash Screen) */
+    @keyframes splashIconFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.03); }
+    }
+
+    @keyframes splashCardRise {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes splashProgressFill {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    .splash-icon-anim {
+      animation: splashIconFloat 2s ease-in-out infinite;
+    }
+
+    .splash-card-1 { animation: splashCardRise 0.45s ease-out 0.10s both; }
+    .splash-card-2 { animation: splashCardRise 0.45s ease-out 0.22s both; }
+    .splash-card-3 { animation: splashCardRise 0.45s ease-out 0.34s both; }
+    .splash-card-4 { animation: splashCardRise 0.45s ease-out 0.46s both; }
+
+    .splash-bar-fill {
+      animation: splashProgressFill 2.3s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       TELA DE ABERTURA ANIMADA (SPLASH SCREEN — ÍCONE MONOGRAMA + 4 ABAS)
+       Caso o arquivo ./abertura.gif esteja presente na pasta hospedada, ele
+       também pode ser exibido diretamente; aqui renderizamos a composição
+       vetorial animada fiel ao ícone e às 4 mini-telas para funcionar 100%
+       neste preview e offline.
+  ====================================================================== -->
+  <div id="splash-screen"
+    style="background: radial-gradient(circle at 50% 18%, #FFFDFD 0%, #F9ECEF 58%, #EFD7DC 100%);"
+    class="fixed inset-0 z-[100] flex flex-col items-center justify-between px-4 py-6 transition-opacity duration-500 select-none overflow-hidden">
+
+    <!-- Feixe de luz dourada decorativa de fundo -->
+    <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-35 blur-2xl"
+      style="background: radial-gradient(circle, #E6C594 0%, transparent 70%);"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full opacity-30 blur-2xl"
+      style="background: radial-gradient(circle, #C59B5F 0%, transparent 70%);"></div>
+
+    <!-- TOPO: ÍCONE OFICIAL MONOGRAMA "A" DOURADO EM FUNDO ROSÊ -->
+    <div class="relative z-10 flex flex-col items-center pt-2">
+      <div class="splash-icon-anim w-20 h-20 rounded-2xl shadow-xl flex items-center justify-center border border-[#E6C594]/60 relative overflow-hidden"
+        style="background: linear-gradient(145deg, #8F3E54 0%, #6D293C 100%);">
+        <!-- SVG fiel ao ícone oficial gerado -->
+        <svg viewBox="0 0 120 120" class="w-16 h-16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F7E3BA"/>
+              <stop offset="50%" stop-color="#D4AC6E"/>
+              <stop offset="100%" stop-color="#A87D3E"/>
+            </linearGradient>
+          </defs>
+          <!-- Moldura de agenda estilizada -->
+          <path d="M34 24H76M28 30V90C28 94.4183 31.5817 98 36 98H84C88.4183 98 92 94.4183 92 90V52"
+            stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Aba lateral da agenda -->
+          <path d="M28 36H34C36.2 36 38 37.8 38 40V46C38 48.2 36.2 50 34 50H28" fill="url(#goldGrad)" opacity="0.85"/>
+          <path d="M28 70H34C36.2 70 38 71.8 38 74V80C38 82.2 36.2 84 34 84H28" fill="url(#goldGrad)" opacity="0.85"/>
+          <!-- Monograma A elegante -->
+          <path d="M44 82L60 40L76 82" stroke="url(#goldGrad)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Onda dourada cruzando o A -->
+          <path d="M38 69C49 63 59 73 72 68C79 65.5 83 61 84 57" stroke="url(#goldGrad)" stroke-width="4.2" stroke-linecap="round"/>
+          <!-- Estrelinhas de brilho no canto superior direito -->
+          <path d="M88 18L90.2 25.8L98 28L90.2 30.2L88 38L85.8 30.2L78 28L85.8 25.8L88 18Z" fill="url(#goldGrad)"/>
+          <path d="M101 34L102.1 37.9L106 39L102.1 40.1L101 44L99.9 40.1L96 39L99.9 37.9L101 34Z" fill="url(#goldGrad)"/>
+        </svg>
+      </div>
+      <span class="mt-2.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#8F3E54]">
+        Agenda & Caixa Pro
+      </span>
+    </div>
+
+    <!-- CENTRO: PRÉVIA VISUAL DAS 4 ABAS (AGENDA, CLIENTES, SERVIÇOS E CAIXA) -->
+    <div class="relative z-10 w-full max-w-[350px] grid grid-cols-2 gap-2.5 my-auto py-2">
+
+      <!-- MINI-TELA 1: AGENDA -->
+      <div class="splash-card-1 bg-white/95 rounded-2xl border-2 border-[#C88A9A] shadow-md overflow-hidden flex flex-col">
+        <div class="px-2.5 py-1.5 text-white text-[10px] font-bold flex items-center gap-1"
+          style="background: linear-gradient(90deg, #B85D75 0%, #C59B5F 100%);">
+          <span>📅</span><span>Agenda</span>
+        </div>
+        <div class="p-2 space-y-1.5 text-[9px] text-[#3D232B]">
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-lg p-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[#B85D75]">06/12/2026</span>
+              <span class="px-1 rounded bg-emerald-100 text-emerald-800 font-extrabold">09:30</span>
+            </div>
+            <p class="font-bold truncate mt-0.5">Fernanda Lima</p>
+            <p class="text-[#7D5A64] truncate">Alongamento • R$ 130</p>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-lg p-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[#B85D75]">06/12/2026</span>
+              <span class="px-1 rounded bg-[#B85D75] text-white font-extrabold">15:30</span>
+            </div>
+            <p class="font-bold truncate mt-0.5">Camila Andrade</p>
+            <p class="text-[#7D5A64] truncate">Pé e Mão • R$ 55</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MINI-TELA 2: CLIENTES -->
+      <div class="splash-card-2 bg-white/95 rounded-2xl border-2 border-[#C88A9A] shadow-md overflow-hidden flex flex-col">
+        <div class="px-2.5 py-1.5 text-white text-[10px] font-bold flex items-center gap-1"
+          style="background: linear-gradient(90deg, #B85D75 0%, #C59B5F 100%);">
+          <span>👩</span><span>Clientes</span>
+        </div>
+        <div class="p-2 space-y-1.5 text-[9px] text-[#3D232B]">
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-lg p-1.5">
+            <div class="flex items-center justify-between">
+              <strong class="truncate">Camila Andrade</strong>
+              <span class="text-[8px] px-1 rounded bg-[#F3D8DF] text-[#B85D75] font-bold">14/05</span>
+            </div>
+            <p class="text-[#7D5A64] truncate mt-0.5">(61) 99812-3456</p>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-lg p-1.5">
+            <div class="flex items-center justify-between">
+              <strong class="truncate">Fernanda Lima</strong>
+              <span class="text-[8px] px-1 rounded bg-[#F3D8DF] text-[#B85D75] font-bold">22/09</span>
+            </div>
+            <p class="text-[#7D5A64] truncate mt-0.5">(61) 99745-8899</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MINI-TELA 3: SERVIÇOS (TÍTULO ÚNICO LIMPO) -->
+      <div class="splash-card-3 bg-white/95 rounded-2xl border-2 border-[#C88A9A] shadow-md overflow-hidden flex flex-col">
+        <div class="px-2.5 py-1.5 text-white text-[10px] font-bold flex items-center gap-1"
+          style="background: linear-gradient(90deg, #B85D75 0%, #C59B5F 100%);">
+          <span>💅</span><span>Serviços</span>
+        </div>
+        <div class="p-2 space-y-1 text-[9px] text-[#3D232B]">
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-md px-1.5 py-1 flex justify-between">
+            <span class="font-semibold truncate">Pé e Mão</span>
+            <strong class="text-[#B85D75]">R$ 55,00</strong>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-md px-1.5 py-1 flex justify-between">
+            <span class="font-semibold truncate">Alongamento</span>
+            <strong class="text-[#B85D75]">R$ 130,00</strong>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-md px-1.5 py-1 flex justify-between">
+            <span class="font-semibold truncate">Manutenção</span>
+            <strong class="text-[#B85D75]">R$ 85,00</strong>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#F3D8DF] rounded-md px-1.5 py-1 flex justify-between">
+            <span class="font-semibold truncate">Spa dos Pés</span>
+            <strong class="text-[#B85D75]">R$ 65,00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- MINI-TELA 4: CAIXA (TÍTULO ÚNICO LIMPO) -->
+      <div class="splash-card-4 bg-white/95 rounded-2xl border-2 border-[#C88A9A] shadow-md overflow-hidden flex flex-col">
+        <div class="px-2.5 py-1.5 text-white text-[10px] font-bold flex items-center gap-1"
+          style="background: linear-gradient(90deg, #B85D75 0%, #C59B5F 100%);">
+          <span>💰</span><span>Caixa</span>
+        </div>
+        <div class="p-2 space-y-1.5 text-[9px] text-[#3D232B]">
+          <div class="grid grid-cols-2 gap-1">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-1 text-center">
+              <span class="block text-[7px] font-bold text-emerald-700 uppercase">Entradas</span>
+              <strong class="text-emerald-700">R$ 185,00</strong>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-lg p-1 text-center">
+              <span class="block text-[7px] font-bold text-rose-700 uppercase">Saídas</span>
+              <strong class="text-rose-700">R$ 36,50</strong>
+            </div>
+          </div>
+          <div class="bg-[#FAF3F5] border border-[#B85D75] rounded-lg p-1.5 text-center">
+            <span class="block text-[8px] font-bold text-[#B85D75] uppercase">Saldo Líquido</span>
+            <strong class="text-[11px] font-extrabold text-[#3D232B]">R$ 148,50</strong>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RODAPÉ LIMPO DA ABERTURA (SEM NOME FIXO DE ESTÚDIO + BARRA DE CARREGAMENTO DOURADA) -->
+    <div class="relative z-10 w-full max-w-[220px] flex flex-col items-center gap-2 pb-2">
+      <div class="w-full h-1.5 bg-[#EBD3D9] rounded-full overflow-hidden">
+        <div class="splash-bar-fill h-full rounded-full"
+          style="background: linear-gradient(90deg, #B85D75 0%, #C59B5F 100%);"></div>
+      </div>
+      <button type="button" onclick="fecharSplashAgora()"
+        class="text-[10px] font-semibold text-[#8F3E54]/75 hover:text-[#8F3E54] transition">
+        Carregando seu espaço...
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA DISCRETA PARA ALTERNAR ENTRE AS 4 VISÕES DO MICRO-SAAS -->
+  <div class="sticky top-0 z-50 w-full bg-[#241419] text-white border-b border-white/10 px-2 py-1 shadow-xs">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-1.5">
+      <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#E6C594] shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        Micro-SaaS
+      </span>
+      <div class="grid grid-cols-4 gap-1 w-full sm:w-auto sm:flex-1 max-w-md mx-auto">
+        <button onclick="mudarVisaoSaaS('app')" id="nav-saas-app"
+          class="saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-bold transition truncate btn-brand-grad shadow-xs">
+          1. App Ativo
+        </button>
+        <button onclick="mudarVisaoSaaS('login')" id="nav-saas-login"
+          class="saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold transition truncate bg-white/10 text-white/80 hover:bg-white/20">
+          2. Tela Login
+        </button>
+        <button onclick="mudarVisaoSaaS('bloqueio')" id="nav-saas-bloqueio"
+          class="saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold transition truncate bg-white/10 text-white/80 hover:bg-white/20">
+          3. Bloqueio Pix
+        </button>
+        <button onclick="mudarVisaoSaaS('admin')" id="nav-saas-admin"
+          class="saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold transition truncate bg-white/10 text-white/80 hover:bg-white/20">
+          4. Painel Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST FLUTUANTE COMPACTO (12PX) -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden w-[92%] max-w-sm bg-[#241419] border border-[#C59B5F]/60 text-white px-3 py-2 rounded-xl shadow-xl flex items-center gap-2">
+    <span id="toast-icon" class="text-sm shrink-0">✨</span>
+    <p id="toast-msg" class="text-xs font-medium leading-tight"></p>
+  </div>
+
+  <!-- =====================================================================
+       VISÃO 1: APP ATIVO (APLICATIVO PRINCIPAL)
+  ====================================================================== -->
+  <div id="view-app" class="flex-1 flex flex-col w-full">
+
+    <!-- BANNER SUPERIOR 100% LARGURA (PONTA A PONTA, SEM MARGENS LATERAIS) -->
+    <header id="banner-topo"
+      class="relative w-full h-[94px] text-white shadow-sm overflow-hidden select-none">
+      <div id="banner-overlay" class="absolute inset-0 bg-black/35 opacity-0 transition-opacity"></div>
+
+      <!-- BOTÃO DISCRETO DE CONFIGURAÇÃO VISUAL (⚙) NO CANTO SUPERIOR ESQUERDO -->
+      <button onclick="abrirModalVisual()" title="Personalização Visual do App" aria-label="Configuração visual"
+        class="absolute top-2 left-2 z-20 w-7 h-7 rounded-full bg-black/20 hover:bg-black/35 backdrop-blur-xs border border-white/25 text-white/90 hover:text-white flex items-center justify-center transition active:scale-95">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
+      <!-- CONTEÚDO CENTRAL DO BANNER -->
+      <div class="relative z-10 max-w-2xl mx-auto h-full pl-11 pr-3 py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex items-center gap-2.5">
+          <div id="banner-logo-box" class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/35 flex items-center justify-center text-base shrink-0 shadow-xs overflow-hidden">
+            ✨
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="banner-titulo-texto" class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate drop-shadow-xs">
+                Studio Sil Oliveira
+              </h1>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-white/25 text-white border border-white/35">
+                PRO
+              </span>
+            </div>
+            <p id="banner-slogan-texto" class="text-xs text-white/95 font-medium truncate drop-shadow-xs mt-0.5">
+              Unhas, Estética & Bem-Estar
+            </p>
+            <p id="banner-data-hoje" class="text-[10px] text-white/85 font-medium mt-0.5 capitalize"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-end justify-between h-full shrink-0 py-0.5">
+          <button onclick="mudarVisaoSaaS('login')"
+            class="px-2 py-1 rounded-lg bg-black/20 hover:bg-black/35 border border-white/20 text-[11px] font-semibold text-white transition">
+            Sair
+          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="reverAbertura()" class="text-[10px] text-white/85 hover:text-white underline">
+              ▶ Abertura
+            </button>
+            <button onclick="restaurarExemplo()" class="text-[10px] text-white/80 hover:text-white underline">
+              ↻ Demo
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL COMPACTO (12PX) -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-2.5 pt-2.5 pb-16 space-y-2.5">
+
+      <!-- NAVEGAÇÃO DE 4 ABAS INTEGRADAS -->
+      <nav class="grid grid-cols-4 gap-1.5 app-card p-1 rounded-2xl border shadow-xs">
+        <button onclick="trocarAba('agenda')" id="tab-btn-agenda"
+          class="tab-btn py-1.5 px-1 rounded-xl text-xs font-bold transition btn-brand-grad shadow-xs flex items-center justify-center gap-1 truncate">
+          <span>📅</span><span>Agenda</span>
+        </button>
+        <button onclick="trocarAba('clientes')" id="tab-btn-clientes"
+          class="tab-btn py-1.5 px-1 rounded-xl text-xs font-semibold transition text-muted flex items-center justify-center gap-1 truncate">
+          <span>👩</span><span>Clientes</span>
+        </button>
+        <button onclick="trocarAba('servicos')" id="tab-btn-servicos"
+          class="tab-btn py-1.5 px-1 rounded-xl text-xs font-semibold transition text-muted flex items-center justify-center gap-1 truncate">
+          <span>💅</span><span>Serviços</span>
+        </button>
+        <button onclick="trocarAba('caixa')" id="tab-btn-caixa"
+          class="tab-btn py-1.5 px-1 rounded-xl text-xs font-semibold transition text-muted flex items-center justify-center gap-1 truncate">
+          <span>💰</span><span>Caixa</span>
+        </button>
+      </nav>
+
+      <!-- =================================================================
+           ABA 1: AGENDA (SEM BALANÇO + SELEÇÃO EXCLUSIVA DE CLIENTES)
+      ================================================================== -->
+      <section id="aba-agenda" class="space-y-2.5">
+
+        <!-- BANNER PULSANTE DE ALERTA DE LEMBRETE (30 MINUTOS ANTES) -->
+        <div id="alerta-lembrete-30min" class="hidden app-subcard border-2 rounded-2xl p-2.5 shadow-sm" style="border-color: var(--brand-primary);">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-2 h-2 rounded-full animate-ping" style="background-color: var(--brand-primary);"></span>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-primary">
+                  ⏰ Lembrete Pendente (30 min antes)
+                </span>
+              </div>
+              <p id="lembrete-30min-info" class="text-xs font-bold mt-0.5 truncate"></p>
+              <p id="lembrete-30min-sub" class="text-[11px] text-muted truncate"></p>
+            </div>
+            <button id="btn-disparar-lembrete-topo"
+              class="shrink-0 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold text-[11px] px-2.5 py-2 rounded-xl shadow-xs transition">
+              📲 Enviar WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- FORMULÁRIO DE NOVO AGENDAMENTO -->
+        <form id="form-agendamento" class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Novo Agendamento</h2>
+            <span class="text-[10px] font-semibold text-brand-secondary">Bloqueio de conflito ativo</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Data</label>
+              <input id="ag-data" type="date" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Horário</label>
+              <input id="ag-hora" type="time" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+          </div>
+
+          <!-- SELEÇÃO EXCLUSIVA DE CLIENTE (<SELECT>) + BOTÃO "+ NOVA" -->
+          <div>
+            <div class="flex items-center justify-between mb-0.5">
+              <label class="text-[11px] font-semibold text-muted">Cliente Cadastrada</label>
+              <button type="button" onclick="irParaCadastroCliente()"
+                class="px-2 py-0.5 rounded-md btn-brand-soft text-[10px] font-bold transition hover:opacity-90">
+                + Nova
+              </button>
+            </div>
+            <select id="ag-cliente-select" required class="w-full h-8 brand-select rounded-xl px-2.5 text-xs">
+              <option value="">Selecione uma cliente...</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Serviço</label>
+              <select id="ag-servico-select" onchange="selecionarServicoAgenda()" required
+                class="w-full h-8 brand-select rounded-xl px-2.5 text-xs">
+                <option value="">Escolha um serviço...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Valor (R$)</label>
+              <input id="ag-valor" type="number" step="0.01" min="0" placeholder="0,00" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums font-bold" />
+            </div>
+          </div>
+
+          <div id="aviso-conflito" class="hidden bg-rose-50 border border-rose-300 text-rose-800 text-[11px] font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1.5">
+            <span>⚠️</span>
+            <span id="aviso-conflito-texto">Conflito de horário detectado!</span>
+          </div>
+
+          <button type="submit" class="w-full h-8 btn-brand-grad font-bold rounded-xl shadow-xs transition hover:opacity-95">
+            + Agendar Horário
+          </button>
+        </form>
+
+        <!-- LISTA E FILTROS DA AGENDA -->
+        <div class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex app-subcard border p-0.5 rounded-xl">
+              <button onclick="mudarModoAgenda('diario')" id="btn-agenda-diario"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold btn-brand-grad transition">
+                Diário
+              </button>
+              <button onclick="mudarModoAgenda('semanal')" id="btn-agenda-semanal"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted transition">
+                Semanal (7d)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-muted">Data:</span>
+              <input id="filtro-data-agenda" type="date" onchange="renderizarAgenda()"
+                class="h-7 min-w-[132px] shrink-0 app-input border rounded-lg px-2 text-xs tabular-nums" />
+            </div>
+          </div>
+
+          <div id="lista-agenda" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           ABA 2: CLIENTES
+      ================================================================== -->
+      <section id="aba-clientes" class="hidden space-y-2.5">
+        <form id="form-cliente" class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Cadastrar Cliente</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Nome Completo</label>
+              <input id="cli-nome" type="text" placeholder="Ex: Camila Andrade" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">WhatsApp</label>
+              <input id="cli-whatsapp" type="tel" placeholder="(61) 99888-7766" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Aniversário</label>
+              <input id="cli-aniversario" type="text" placeholder="DD/MM" maxlength="5"
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Observações / Preferências</label>
+              <input id="cli-obs" type="text" placeholder="Ex: Gosta de francesinha, alergia a acetona"
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+            </div>
+          </div>
+          <button type="submit" class="w-full h-8 btn-brand-grad font-bold rounded-xl shadow-xs transition hover:opacity-95">
+            + Salvar Cliente
+          </button>
+        </form>
+
+        <div class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider shrink-0">Base de Clientes</h3>
+            <input id="busca-cliente" type="text" oninput="renderizarClientes()" placeholder="🔍 Buscar nome ou telefone..."
+              class="w-full max-w-[200px] h-7 app-input border rounded-lg px-2 text-xs" />
+          </div>
+          <div id="lista-clientes" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           ABA 3: SERVIÇOS
+      ================================================================== -->
+      <section id="aba-servicos" class="hidden space-y-2.5">
+        <form id="form-servico" class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Cadastrar Serviço</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Nome do Serviço</label>
+              <input id="srv-nome" type="text" placeholder="Ex: Blindagem de Unhas" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Preço (R$)</label>
+              <input id="srv-preco" type="number" step="0.01" min="0" placeholder="70,00" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+          </div>
+          <button type="submit" class="w-full h-8 btn-brand-grad font-bold rounded-xl shadow-xs transition hover:opacity-95">
+            + Adicionar à Tabela
+          </button>
+        </form>
+
+        <div class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">Tabela de Serviços</h3>
+            <span class="text-[10px] font-semibold text-brand-secondary">Preenche automático na Agenda</span>
+          </div>
+          <div id="lista-servicos" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           ABA 4: CAIXA (BALANÇO FINANCEIRO EXCLUSIVO AQUI)
+      ================================================================== -->
+      <section id="aba-caixa" class="hidden space-y-2.5">
+
+        <!-- BALANÇO FINANCEIRO EXCLUSIVO DA ABA CAIXA -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="app-card border rounded-2xl p-2.5 shadow-xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-600">Entradas</span>
+            <p id="caixa-total-entradas" class="text-sm font-extrabold text-emerald-600 tabular-nums mt-0.5 truncate">R$ 0,00</p>
+          </div>
+          <div class="app-card border rounded-2xl p-2.5 shadow-xs">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-rose-600">Saídas</span>
+            <p id="caixa-total-saidas" class="text-sm font-extrabold text-rose-600 tabular-nums mt-0.5 truncate">R$ 0,00</p>
+          </div>
+          <div class="app-subcard border-2 rounded-2xl p-2.5 shadow-xs" style="border-color: var(--brand-primary);">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-brand-primary">Saldo Líquido</span>
+            <p id="caixa-saldo-liquido" class="text-sm font-extrabold tabular-nums mt-0.5 truncate">R$ 0,00</p>
+          </div>
+        </div>
+
+        <!-- FORMULÁRIO DE LANÇAMENTO MANUAL NO CAIXA -->
+        <form id="form-caixa" class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Novo Lançamento Manual</h2>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Tipo</label>
+              <select id="cx-tipo" class="w-full h-8 brand-select rounded-xl px-2 text-xs">
+                <option value="entrada">Entrada (+)</option>
+                <option value="saida">Saída (-)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Valor (R$)</label>
+              <input id="cx-valor" type="number" step="0.01" min="0.01" placeholder="0,00" required
+                class="w-full h-8 app-input border rounded-xl px-2.5 text-xs tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-muted mb-0.5">Data</label>
+              <input id="cx-data" type="date" required
+                class="w-full h-8 app-input border rounded-xl px-2 text-xs tabular-nums" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-muted mb-0.5">Descrição</label>
+            <input id="cx-descricao" type="text" placeholder="Ex: Compra de esmaltes / Atendimento avulso" required
+              class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+          </div>
+          <button type="submit" class="w-full h-8 btn-brand-grad font-bold rounded-xl shadow-xs transition hover:opacity-95">
+            Registrar no Caixa
+          </button>
+        </form>
+
+        <!-- EXTRATO FINANCEIRO -->
+        <div class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">Extrato Financeiro</h3>
+            <span id="caixa-qtd-itens" class="text-[10px] font-semibold text-muted">0 lançamentos</span>
+          </div>
+          <div id="lista-caixa" class="space-y-1.5"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE PERSONALIZAÇÃO VISUAL DO APP (ABERTO PELO BOTÃO ⚙)
+  ====================================================================== -->
+  <div id="modal-visual" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-sm app-card border rounded-2xl p-3.5 shadow-2xl space-y-3 my-auto">
+      <div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border-soft);">
+        <div class="flex items-center gap-1.5">
+          <span class="text-sm">🎨</span>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Personalização Visual do App</h3>
+        </div>
+        <button onclick="fecharModalVisual()" class="text-xs font-bold text-muted px-1.5 py-0.5 rounded hover:bg-black/5">✕</button>
+      </div>
+
+      <!-- 1. IDENTIDADE DO ESTÚDIO -->
+      <div class="space-y-1.5">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-brand-secondary">1. Identidade do Estúdio</span>
+        <input id="cfg-titulo" type="text" placeholder="Nome do Estúdio"
+          class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+        <input id="cfg-slogan" type="text" placeholder="Slogan / Subtítulo"
+          class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+      </div>
+
+      <!-- 2. TEMA DE CORES -->
+      <div class="space-y-1.5">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-brand-secondary">2. Tema de Fundo & Cards</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="selecionarTemaModal('rose-dourado')" data-tema="rose-dourado"
+            class="tema-opt p-2 rounded-xl border-2 text-left transition bg-[#FDF9F9] text-[#3D232B]">
+            <span class="block text-[11px] font-bold">Rosê & Dourado</span>
+            <span class="block text-[9px] opacity-75">Claro perolado elegante</span>
+          </button>
+          <button type="button" onclick="selecionarTemaModal('nude-champagne')" data-tema="nude-champagne"
+            class="tema-opt p-2 rounded-xl border-2 text-left transition bg-[#FAF6F0] text-[#3B2E22]">
+            <span class="block text-[11px] font-bold">Nude & Champagne</span>
+            <span class="block text-[9px] opacity-75">Quente e sofisticado</span>
+          </button>
+          <button type="button" onclick="selecionarTemaModal('lavanda-prata')" data-tema="lavanda-prata"
+            class="tema-opt p-2 rounded-xl border-2 text-left transition bg-[#F7F5FC] text-[#2B233D]">
+            <span class="block text-[11px] font-bold">Lavanda & Prata</span>
+            <span class="block text-[9px] opacity-75">Suave e moderno</span>
+          </button>
+          <button type="button" onclick="selecionarTemaModal('luxo-noturno')" data-tema="luxo-noturno"
+            class="tema-opt p-2 rounded-xl border-2 text-left transition bg-[#1C1216] text-[#F8ECEF]">
+            <span class="block text-[11px] font-bold">Luxo Noturno</span>
+            <span class="block text-[9px] opacity-75">Escuro com ouro rosê</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. COR DE DESTAQUE DOS BOTÕES E LISTAS -->
+      <div class="space-y-1.5">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-brand-secondary">3. Cor dos Botões & Listas</span>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="selecionarDestaqueModal('rose')" data-destaque="rose"
+            class="destaque-opt h-7 rounded-xl bg-gradient-to-r from-[#B85D75] to-[#C59B5F] text-white text-[10px] font-bold border-2 border-transparent">
+            Rosê Ouro
+          </button>
+          <button type="button" onclick="selecionarDestaqueModal('ouro')" data-destaque="ouro"
+            class="destaque-opt h-7 rounded-xl bg-gradient-to-r from-[#B88946] to-[#DFBD84] text-white text-[10px] font-bold border-2 border-transparent">
+            Ouro Puro
+          </button>
+          <button type="button" onclick="selecionarDestaqueModal('marsala')" data-destaque="marsala"
+            class="destaque-opt h-7 rounded-xl bg-gradient-to-r from-[#882D48] to-[#C57B8E] text-white text-[10px] font-bold border-2 border-transparent">
+            Marsala
+          </button>
+          <button type="button" onclick="selecionarDestaqueModal('ametista')" data-destaque="ametista"
+            class="destaque-opt h-7 rounded-xl bg-gradient-to-r from-[#7B52AB] to-[#B695D8] text-white text-[10px] font-bold border-2 border-transparent">
+            Ametista
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. FOTO DE CAPA / LOGO -->
+      <div class="space-y-1.5">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-brand-secondary">4. Foto de Capa / Logo</span>
+        <div class="flex items-center gap-2">
+          <input id="cfg-banner-foto" type="file" accept="image/*" onchange="processarUploadBanner(event)"
+            class="w-full text-[11px] text-muted file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-black/5 file:text-brand-primary" />
+          <button type="button" onclick="removerFotoBanner()"
+            class="shrink-0 px-2 py-1 rounded-lg bg-black/5 hover:bg-black/10 text-[10px] font-semibold text-muted">
+            Sem foto
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="fecharModalVisual()"
+          class="h-8 rounded-xl border text-xs font-semibold text-muted" style="border-color: var(--border-soft);">
+          Cancelar
+        </button>
+        <button type="button" onclick="salvarConfigVisual()"
+          class="h-8 rounded-xl btn-brand-grad text-xs font-bold shadow-xs">
+          Aplicar Visual
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       VISÃO 2: TELA LOGIN / CADASTRO WHITE-LABEL
+  ====================================================================== -->
+  <section id="view-login" class="hidden flex-1 flex items-center justify-center p-3">
+    <div class="w-full max-w-sm app-card border rounded-2xl p-4 shadow-lg">
+      <div class="text-center mb-3.5">
+        <div class="w-10 h-10 rounded-2xl btn-brand-grad flex items-center justify-center text-base font-bold mx-auto mb-2 shadow">
+          💅
+        </div>
+        <span class="text-[10px] font-bold uppercase tracking-widest text-brand-secondary">Plataforma White-Label</span>
+        <h1 class="text-base font-extrabold mt-0.5">Agenda & Caixa Pro</h1>
+        <p class="text-xs text-muted mt-0.5">Gestão elegante para seu estúdio</p>
+      </div>
+
+      <form id="form-login" class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-muted mb-0.5">Nome do Estúdio / Negócio</label>
+          <input id="login-estudio" type="text" value="Studio Sil Oliveira" required
+            class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-muted mb-0.5">Slogan / Subtítulo</label>
+          <input id="login-slogan" type="text" value="Unhas, Estética & Bem-Estar" required
+            class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-muted mb-0.5">E-mail de Acesso</label>
+          <input id="login-email" type="email" value="silvani@studiosil.com.br" required
+            class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-muted mb-0.5">Senha</label>
+          <input id="login-senha" type="password" value="123456" required
+            class="w-full h-8 app-input border rounded-xl px-2.5 text-xs" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="submit" class="h-8 btn-brand-grad font-bold rounded-xl shadow-xs transition hover:opacity-95">
+            Entrar no App
+          </button>
+          <button type="button" onclick="cadastrarNovoEstudio()"
+            class="h-8 btn-brand-soft font-bold rounded-xl transition hover:opacity-90">
+            Criar Conta
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       VISÃO 3: BLOQUEIO PIX (ASSINATURA PENDENTE)
+  ====================================================================== -->
+  <section id="view-bloqueio" class="hidden flex-1 flex items-center justify-center p-3">
+    <div class="w-full max-w-sm app-card border-2 rounded-2xl p-4 text-center shadow-lg space-y-2.5" style="border-color: var(--brand-primary);">
+      <div class="w-10 h-10 rounded-2xl btn-brand-soft flex items-center justify-center text-base mx-auto">
+        🔒
+      </div>
+      <span class="block text-[10px] font-extrabold uppercase tracking-widest text-brand-secondary">Assinatura Pendente</span>
+      <h2 class="text-base font-extrabold">Acesso Temporariamente Pausado</h2>
+      <p class="text-xs text-muted leading-relaxed">
+        Olá, <strong id="bloqueio-estudio-nome">Studio Sil Oliveira</strong>! Sua mensalidade do plano <strong>Agenda & Caixa Pro</strong> venceu.
+      </p>
+
+      <div class="app-subcard border rounded-xl p-2.5 text-left space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-muted">Plano Mensal Pro:</span>
+          <span class="font-extrabold text-brand-primary tabular-nums">R$ 49,90 / mês</span>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">Chave Pix (Copia e Cola):</label>
+          <div class="flex items-center gap-1.5">
+            <input id="input-chave-pix" type="text" readonly value="pix@agendacaixapro.com.br"
+              class="w-full h-8 app-input border rounded-lg px-2 text-xs font-mono" />
+            <button onclick="copiarPix()"
+              class="shrink-0 h-8 px-2.5 rounded-lg btn-brand-grad font-bold text-[11px]">
+              Copiar Pix
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="mudarVisaoSaaS('admin')"
+        class="w-full h-8 rounded-xl btn-brand-soft font-bold text-xs hover:opacity-90 transition">
+        Ir para Painel Admin (Simular Liberação) →
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       VISÃO 4: PAINEL ADMIN (DONO DO MICRO-SAAS)
+  ====================================================================== -->
+  <section id="view-admin" class="hidden flex-1 w-full max-w-2xl mx-auto p-2.5 pb-16 space-y-2.5">
+    <div class="bg-gradient-to-r from-[#241419] to-[#4A2832] text-white rounded-2xl p-3 shadow-xs">
+      <span class="text-[10px] font-bold uppercase tracking-widest text-[#E6C594]">Painel do Dono (SaaS)</span>
+      <h2 class="text-sm font-extrabold mt-0.5">Gestão de Assinantes & Receita Recorrente</h2>
+      <p class="text-[11px] text-[#F3D8DF] mt-0.5">Ative ou bloqueie estúdios com 1 clique.</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <div class="app-card border rounded-2xl p-2.5 shadow-xs">
+        <span class="text-[10px] font-bold uppercase text-muted">Assinantes Ativos</span>
+        <p id="admin-total-ativos" class="text-base font-extrabold tabular-nums mt-0.5">0 / 0</p>
+      </div>
+      <div class="app-card border-2 rounded-2xl p-2.5 shadow-xs" style="border-color: var(--brand-primary);">
+        <span class="text-[10px] font-bold uppercase text-brand-secondary">Faturamento Mensal (MRR)</span>
+        <p id="admin-mrr" class="text-base font-extrabold text-emerald-600 tabular-nums mt-0.5">R$ 0,00</p>
+      </div>
+    </div>
+
+    <div class="app-card border rounded-2xl p-2.5 space-y-2 shadow-xs">
+      <h3 class="text-xs font-extrabold uppercase tracking-wider text-brand-primary">Estúdios Cadastrados</h3>
+      <div id="lista-admin-assinantes" class="space-y-1.5"></div>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = "agenda_caixa_pro_saas_v3";
+
+    // =========================================================================
+    // CONTROLE DA TELA DE ABERTURA (SPLASH SCREEN) + SERVICE WORKER PWA
+    // =========================================================================
+    let splashTimer = null;
+
+    function fecharSplashAgora() {
+      const splash = document.getElementById("splash-screen");
+      if (!splash) return;
+      clearTimeout(splashTimer);
+      splash.style.opacity = "0";
+      splash.style.pointerEvents = "none";
+      setTimeout(() => {
+        splash.classList.add("hidden");
+      }, 450);
+    }
+
+    function iniciarSplashAutomatica() {
+      const splash = document.getElementById("splash-screen");
+      if (!splash) return;
+      splash.classList.remove("hidden");
+      splash.style.opacity = "1";
+      splash.style.pointerEvents = "auto";
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(fecharSplashAgora, 2500);
+    }
+
+    function reverAbertura() {
+      iniciarSplashAutomatica();
+    }
+
+    const TEMAS = {
+      "rose-dourado": {
+        bgApp: "#FDF9F9",
+        bgCard: "#FFFFFF",
+        bgSubtle: "#FAF3F5",
+        borderSoft: "#F3D8DF",
+        textMain: "#3D232B",
+        textMuted: "#7D5A64",
+        isDark: false
+      },
+      "nude-champagne": {
+        bgApp: "#FAF6F0",
+        bgCard: "#FFFFFF",
+        bgSubtle: "#F5EFE6",
+        borderSoft: "#E6D8C3",
+        textMain: "#3B2E22",
+        textMuted: "#7A6855",
+        isDark: false
+      },
+      "lavanda-prata": {
+        bgApp: "#F7F5FC",
+        bgCard: "#FFFFFF",
+        bgSubtle: "#F0ECF8",
+        borderSoft: "#DFD7F0",
+        textMain: "#2B233D",
+        textMuted: "#6A5F82",
+        isDark: false
+      },
+      "luxo-noturno": {
+        bgApp: "#181013",
+        bgCard: "#24181D",
+        bgSubtle: "#2E1F25",
+        borderSoft: "#4A323B",
+        textMain: "#F8ECEF",
+        textMuted: "#C7A8B1",
+        isDark: true
+      }
+    };
+
+    const DESTAQUES = {
+      "rose": {
+        primary: "#B85D75",
+        secondary: "#C59B5F",
+        softLight: "rgba(184, 93, 117, 0.11)",
+        softDark: "rgba(184, 93, 117, 0.24)",
+        border: "rgba(184, 93, 117, 0.40)",
+        textLight: "#B85D75",
+        textDark: "#F2A7BA",
+        hexArrowLight: "%23B85D75",
+        hexArrowDark: "%23F2A7BA"
+      },
+      "ouro": {
+        primary: "#B88946",
+        secondary: "#DFBD84",
+        softLight: "rgba(184, 137, 70, 0.12)",
+        softDark: "rgba(184, 137, 70, 0.24)",
+        border: "rgba(184, 137, 70, 0.42)",
+        textLight: "#9E7132",
+        textDark: "#E6C594",
+        hexArrowLight: "%239E7132",
+        hexArrowDark: "%23E6C594"
+      },
+      "marsala": {
+        primary: "#882D48",
+        secondary: "#C57B8E",
+        softLight: "rgba(136, 45, 72, 0.11)",
+        softDark: "rgba(197, 123, 142, 0.24)",
+        border: "rgba(136, 45, 72, 0.40)",
+        textLight: "#882D48",
+        textDark: "#E99EB1",
+        hexArrowLight: "%23882D48",
+        hexArrowDark: "%23E99EB1"
+      },
+      "ametista": {
+        primary: "#7B52AB",
+        secondary: "#B695D8",
+        softLight: "rgba(123, 82, 171, 0.11)",
+        softDark: "rgba(182, 149, 216, 0.24)",
+        border: "rgba(123, 82, 171, 0.40)",
+        textLight: "#7B52AB",
+        textDark: "#CEB5EA",
+        hexArrowLight: "%237B52AB",
+        hexArrowDark: "%23CEB5EA"
+      }
+    };
+
+    const getHojeISO = () => {
+      const d = new Date();
+      const offset = d.getTimezoneOffset();
+      return new Date(d.getTime() - offset * 60000).toISOString().split("T")[0];
+    };
+
+    const somarDiasISO = (dataStr, dias) => {
+      const [y, m, d] = dataStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + dias);
+      return dt.toISOString().split("T")[0];
+    };
+
+    const getHoraMaisMinutos = (minutosAdd) => {
+      const d = new Date(Date.now() + minutosAdd * 60000);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${hh}:${mm}`;
+    };
+
+    function criarDadosIniciais() {
+      const hoje = getHojeISO();
+      const amanha = somarDiasISO(hoje, 1);
+      const horaEm20Min = getHoraMaisMinutos(20);
+
+      return {
+        visual: {
+          titulo: "Studio Sil Oliveira",
+          slogan: "Unhas, Estética & Bem-Estar",
+          tema: "rose-dourado",
+          destaque: "rose",
+          imagemBase64: ""
+        },
+        clientes: [
+          { id: "cli_1", nome: "Camila Andrade", whatsapp: "(61) 99812-3456", aniversario: "14/05", obs: "Gosta de francesinha e esmalte nude" },
+          { id: "cli_2", nome: "Fernanda Lima", whatsapp: "(61) 99745-8899", aniversario: "22/09", obs: "Alongamento formato amendoado" },
+          { id: "cli_3", nome: "Juliana Martins", whatsapp: "(61) 99633-1122", aniversario: "03/11", obs: "Alergia a acetona comum" },
+          { id: "cli_4", nome: "Patrícia Rocha", whatsapp: "(61) 99511-4400", aniversario: "19/02", obs: "Prefere horários pela manhã" }
+        ],
+        servicos: [
+          { id: "srv_1", nome: "Pé e Mão", preco: 55.00 },
+          { id: "srv_2", nome: "Alongamento em Gel", preco: 130.00 },
+          { id: "srv_3", nome: "Manutenção", preco: 85.00 },
+          { id: "srv_4", nome: "Spa dos Pés", preco: 65.00 }
+        ],
+        agendamentos: [
+          {
+            id: "ag_1",
+            data: hoje,
+            hora: "09:30",
+            clienteId: "cli_2",
+            cliente: "Fernanda Lima",
+            whatsapp: "(61) 99745-8899",
+            servico: "Alongamento em Gel",
+            valor: 130.00,
+            status: "concluido",
+            avisada: true
+          },
+          {
+            id: "ag_2",
+            data: hoje,
+            hora: horaEm20Min,
+            clienteId: "cli_1",
+            cliente: "Camila Andrade",
+            whatsapp: "(61) 99812-3456",
+            servico: "Pé e Mão",
+            valor: 55.00,
+            status: "agendado",
+            avisada: false
+          },
+          {
+            id: "ag_3",
+            data: hoje,
+            hora: "16:30",
+            clienteId: "cli_3",
+            cliente: "Juliana Martins",
+            whatsapp: "(61) 99633-1122",
+            servico: "Manutenção",
+            valor: 85.00,
+            status: "agendado",
+            avisada: false
+          },
+          {
+            id: "ag_4",
+            data: amanha,
+            hora: "10:00",
+            clienteId: "cli_4",
+            cliente: "Patrícia Rocha",
+            whatsapp: "(61) 99511-4400",
+            servico: "Spa dos Pés",
+            valor: 65.00,
+            status: "agendado",
+            avisada: false
+          }
+        ],
+        caixa: [
+          { id: "cx_1", tipo: "entrada", descricao: "Alongamento em Gel — Fernanda Lima", valor: 130.00, data: hoje },
+          { id: "cx_2", tipo: "entrada", descricao: "Pé e Mão Avulso — Mariana Souza", valor: 55.00, data: hoje },
+          { id: "cx_3", tipo: "saida", descricao: "Compra de Esmaltes e Lixas", valor: 36.50, data: hoje }
+        ],
+        assinantes: [
+          { id: "sub_1", estudio: "Studio Sil Oliveira", responsavel: "Silvani Oliveira", cidade: "Santa Maria - DF", valor: 49.90, ativo: true },
+          { id: "sub_2", estudio: "Barbearia Sabinos", responsavel: "Sabino", cidade: "Brasília - DF", valor: 49.90, ativo: true },
+          { id: "sub_3", estudio: "Espaço Bella Unhas", responsavel: "Renata Gomes", cidade: "Gama - DF", valor: 49.90, ativo: false }
+        ]
+      };
+    }
+
+    let estado = JSON.parse(localStorage.getItem(STORAGE_KEY)) || criarDadosIniciais();
+    if (!estado.visual) estado.visual = criarDadosIniciais().visual;
+
+    let modoAgenda = "diario";
+    let temaModalTemp = estado.visual.tema;
+    let destaqueModalTemp = estado.visual.destaque;
+    let imagemModalTemp = estado.visual.imagemBase64 || "";
+
+    function salvarEstado() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    }
+
+    const formatarMoeda = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const formatarDataBR = (iso) => {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
+
+    let toastTimer;
+    function mostrarToast(msg, icon = "✨") {
+      const el = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      document.getElementById("toast-icon").textContent = icon;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    // =========================================================================
+    // APLICAR TEMA E CORES DINÂMICAS
+    // =========================================================================
+    function aplicarVisualCompleto() {
+      const v = estado.visual;
+      const t = TEMAS[v.tema] || TEMAS["rose-dourado"];
+      const d = DESTAQUES[v.destaque] || DESTAQUES["rose"];
+
+      const root = document.documentElement;
+      root.style.setProperty("--bg-app", t.bgApp);
+      root.style.setProperty("--bg-card", t.bgCard);
+      root.style.setProperty("--bg-subtle", t.bgSubtle);
+      root.style.setProperty("--border-soft", t.borderSoft);
+      root.style.setProperty("--text-main", t.textMain);
+      root.style.setProperty("--text-muted", t.textMuted);
+
+      root.style.setProperty("--brand-primary", d.primary);
+      root.style.setProperty("--brand-secondary", d.secondary);
+      root.style.setProperty("--brand-soft", t.isDark ? d.softDark : d.softLight);
+      root.style.setProperty("--brand-border", d.border);
+      root.style.setProperty("--brand-text", t.isDark ? d.textDark : d.textLight);
+
+      const hexArrow = t.isDark ? d.hexArrowDark : d.hexArrowLight;
+      root.style.setProperty(
+        "--select-arrow",
+        `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${hexArrow}' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`
+      );
+
+      const header = document.getElementById("banner-topo");
+      const overlay = document.getElementById("banner-overlay");
+      const logoBox = document.getElementById("banner-logo-box");
+      document.getElementById("banner-titulo-texto").textContent = v.titulo;
+      document.getElementById("banner-slogan-texto").textContent = v.slogan;
+
+      const dataFormatada = new Date().toLocaleDateString("pt-BR", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long"
+      });
+      document.getElementById("banner-data-hoje").textContent = dataFormatada;
+
+      if (v.imagemBase64) {
+        header.style.backgroundImage = `url('${v.imagemBase64}')`;
+        header.style.backgroundSize = "cover";
+        header.style.backgroundPosition = "center";
+        overlay.classList.remove("opacity-0");
+        overlay.classList.add("opacity-100");
+        logoBox.innerHTML = `<img src="${v.imagemBase64}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        header.style.backgroundImage = `linear-gradient(90deg, ${d.primary} 0%, ${d.secondary} 100%)`;
+        overlay.classList.remove("opacity-100");
+        overlay.classList.add("opacity-0");
+        logoBox.innerHTML = `✨`;
+      }
+    }
+
+    // Modal de Personalização Visual (Botão ⚙ no canto superior esquerdo)
+    function abrirModalVisual() {
+      document.getElementById("cfg-titulo").value = estado.visual.titulo;
+      document.getElementById("cfg-slogan").value = estado.visual.slogan;
+      temaModalTemp = estado.visual.tema;
+      destaqueModalTemp = estado.visual.destaque;
+      imagemModalTemp = estado.visual.imagemBase64 || "";
+      atualizarBotoesModalVisual();
+      document.getElementById("modal-visual").classList.remove("hidden");
+    }
+
+    function fecharModalVisual() {
+      document.getElementById("modal-visual").classList.add("hidden");
+    }
+
+    function selecionarTemaModal(tema) {
+      temaModalTemp = tema;
+      atualizarBotoesModalVisual();
+    }
+
+    function selecionarDestaqueModal(destaque) {
+      destaqueModalTemp = destaque;
+      atualizarBotoesModalVisual();
+    }
+
+    function atualizarBotoesModalVisual() {
+      document.querySelectorAll(".tema-opt").forEach(btn => {
+        if (btn.dataset.tema === temaModalTemp) {
+          btn.style.borderColor = "#C59B5F";
+          btn.classList.add("shadow-sm");
+        } else {
+          btn.style.borderColor = "rgba(128,128,128,0.25)";
+          btn.classList.remove("shadow-sm");
+        }
+      });
+
+      document.querySelectorAll(".destaque-opt").forEach(btn => {
+        if (btn.dataset.destaque === destaqueModalTemp) {
+          btn.classList.add("border-white", "ring-2", "ring-[#3D232B]");
+          btn.classList.remove("border-transparent");
+        } else {
+          btn.classList.remove("border-white", "ring-2", "ring-[#3D232B]");
+          btn.classList.add("border-transparent");
+        }
+      });
+    }
+
+    function processarUploadBanner(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imagemModalTemp = e.target.result;
+        mostrarToast("Imagem carregada! Clique em Aplicar Visual.", "🖼️");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removerFotoBanner() {
+      imagemModalTemp = "";
+      document.getElementById("cfg-banner-foto").value = "";
+      mostrarToast("Foto removida. Usando degradê do tema.", "🎨");
+    }
+
+    function salvarConfigVisual() {
+      estado.visual.titulo = document.getElementById("cfg-titulo").value.trim() || "Meu Estúdio";
+      estado.visual.slogan = document.getElementById("cfg-slogan").value.trim() || "Beleza & Bem-Estar";
+      estado.visual.tema = temaModalTemp;
+      estado.visual.destaque = destaqueModalTemp;
+      estado.visual.imagemBase64 = imagemModalTemp;
+      if (estado.assinantes[0]) estado.assinantes[0].estudio = estado.visual.titulo;
+
+      salvarEstado();
+      aplicarVisualCompleto();
+      fecharModalVisual();
+      mostrarToast("Visual do app atualizado!", "✨");
+    }
+
+    // Alternar as 4 visões do Micro-SaaS
+    function mudarVisaoSaaS(visao) {
+      ["app", "login", "bloqueio", "admin"].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== visao);
+        const btn = document.getElementById(`nav-saas-${v}`);
+        if (v === visao) {
+          btn.className = "saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-bold transition truncate btn-brand-grad shadow-xs";
+        } else {
+          btn.className = "saas-nav-btn py-1 px-1.5 rounded-lg text-[11px] font-semibold transition truncate bg-white/10 text-white/80 hover:bg-white/20";
+        }
+      });
+
+      if (visao === "app") atualizarInterfaceCompleta();
+      if (visao === "bloqueio") {
+        document.getElementById("bloqueio-estudio-nome").textContent = estado.visual.titulo;
+      }
+      if (visao === "admin") renderizarAdmin();
+    }
+
+    // Login & Cadastro
+    document.getElementById("form-login").addEventListener("submit", (e) => {
+      e.preventDefault();
+      estado.visual.titulo = document.getElementById("login-estudio").value.trim() || "Meu Estúdio";
+      estado.visual.slogan = document.getElementById("login-slogan").value.trim() || "Beleza & Estética";
+      if (estado.assinantes[0]) estado.assinantes[0].estudio = estado.visual.titulo;
+      salvarEstado();
+      mudarVisaoSaaS("app");
+      mostrarToast(`Bem-vinda ao ${estado.visual.titulo}!`, "💅");
+    });
+
+    function cadastrarNovoEstudio() {
+      const nome = document.getElementById("login-estudio").value.trim() || "Novo Estúdio";
+      const slogan = document.getElementById("login-slogan").value.trim() || "Estética & Bem-Estar";
+      const email = document.getElementById("login-email").value.trim() || "contato@estudio.com";
+      estado.visual.titulo = nome;
+      estado.visual.slogan = slogan;
+      estado.assinantes.unshift({
+        id: "sub_" + Date.now(),
+        estudio: nome,
+        responsavel: email.split("@")[0],
+        cidade: "Distrito Federal",
+        valor: 49.90,
+        ativo: true
+      });
+      salvarEstado();
+      mudarVisaoSaaS("app");
+      mostrarToast(`Conta criada para ${nome}!`, "🎉");
+    }
+
+    function restaurarExemplo() {
+      estado = criarDadosIniciais();
+      salvarEstado();
+      atualizarInterfaceCompleta();
+      renderizarAdmin();
+      mostrarToast("Dados de exemplo restaurados!", "↻");
+    }
+
+    // Navegação entre as 4 abas
+    function trocarAba(aba) {
+      ["agenda", "clientes", "servicos", "caixa"].forEach(item => {
+        document.getElementById(`aba-${item}`).classList.toggle("hidden", item !== aba);
+        const btn = document.getElementById(`tab-btn-${item}`);
+        if (item === aba) {
+          btn.className = "tab-btn py-1.5 px-1 rounded-xl text-xs font-bold transition btn-brand-grad shadow-xs flex items-center justify-center gap-1 truncate";
+        } else {
+          btn.className = "tab-btn py-1.5 px-1 rounded-xl text-xs font-semibold transition text-muted flex items-center justify-center gap-1 truncate";
+        }
+      });
+    }
+
+    function irParaCadastroCliente() {
+      trocarAba("clientes");
+      setTimeout(() => document.getElementById("cli-nome").focus(), 100);
+      mostrarToast("Cadastre a cliente e depois volte à Agenda", "👩");
+    }
+
+    // =========================================================================
+    // DETECTOR DE LEMBRETES (30 MINUTOS ANTES) + DISPARO WHATSAPP
+    // =========================================================================
+    function limparNumeroWhatsApp(tel) {
+      const nums = String(tel || "").replace(/\D/g, "");
+      if (!nums) return "";
+      return nums.startsWith("55") ? nums : "55" + nums;
+    }
+
+    function obterWhatsAppCliente(ag) {
+      if (ag.clienteId) {
+        const cliById = estado.clientes.find(c => c.id === ag.clienteId);
+        if (cliById && cliById.whatsapp) return cliById.whatsapp;
+      }
+      if (ag.whatsapp) return ag.whatsapp;
+      const cli = estado.clientes.find(c => c.nome.toLowerCase() === ag.cliente.toLowerCase());
+      return cli ? cli.whatsapp : "";
+    }
+
+    function enviarLembreteWhatsApp(agId) {
+      const ag = estado.agendamentos.find(a => a.id === agId);
+      if (!ag) return;
+
+      const telBruto = obterWhatsAppCliente(ag);
+      const telLimpo = limparNumeroWhatsApp(telBruto);
+
+      ag.avisada = true;
+      salvarEstado();
+      renderizarAgenda();
+      verificarLembretes30Min();
+
+      const mensagem = `Olá ${ag.cliente}! ✨ Passando para lembrar do seu horário de *${ag.servico}* hoje às *${ag.hora}* no *${estado.visual.titulo}*. Te esperamos! 💅`;
+      const url = telLimpo
+        ? `https://wa.me/${telLimpo}?text=${encodeURIComponent(mensagem)}`
+        : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+
+      window.open(url, "_blank");
+      mostrarToast(`Lembrete preparado para ${ag.cliente}!`, "📲");
+    }
+
+    function verificarLembretes30Min() {
+      const hoje = getHojeISO();
+      const agora = new Date();
+      const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+
+      const pendente = estado.agendamentos
+        .filter(a => a.data === hoje && a.status === "agendado" && !a.avisada)
+        .map(a => {
+          const [hh, mm] = a.hora.split(":").map(Number);
+          const minutosAg = hh * 60 + mm;
+          return { ...a, diffMin: minutosAg - minutosAgora };
+        })
+        .filter(a => a.diffMin >= -5 && a.diffMin <= 30)
+        .sort((a, b) => a.diffMin - b.diffMin)[0];
+
+      const bannerAlerta = document.getElementById("alerta-lembrete-30min");
+      if (!pendente) {
+        bannerAlerta.classList.add("hidden");
+        return;
+      }
+
+      const textoTempo = pendente.diffMin > 0
+        ? `em ${pendente.diffMin} min`
+        : "começando agora";
+
+      document.getElementById("lembrete-30min-info").textContent =
+        `${pendente.cliente} às ${pendente.hora} (${textoTempo})`;
+      document.getElementById("lembrete-30min-sub").textContent =
+        `Serviço: ${pendente.servico} • WhatsApp: ${obterWhatsAppCliente(pendente) || "Não informado"}`;
+
+      document.getElementById("btn-disparar-lembrete-topo").onclick = () => enviarLembreteWhatsApp(pendente.id);
+      bannerAlerta.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // ABA 1: AGENDA
+    // =========================================================================
+    function popularSelectClientes() {
+      const sel = document.getElementById("ag-cliente-select");
+      const valorAtual = sel.value;
+      const ordenadas = [...estado.clientes].sort((a, b) => a.nome.localeCompare(b.nome));
+      sel.innerHTML = `<option value="">Selecione uma cliente...</option>` +
+        ordenadas.map(c => `<option value="${c.id}">${c.nome}${c.whatsapp ? ` • ${c.whatsapp}` : ""}</option>`).join("");
+      if (ordenadas.some(c => c.id === valorAtual)) {
+        sel.value = valorAtual;
+      }
+    }
+
+    function selecionarServicoAgenda() {
+      const sel = document.getElementById("ag-servico-select");
+      const srv = estado.servicos.find(s => s.id === sel.value);
+      if (srv) {
+        document.getElementById("ag-valor").value = srv.preco.toFixed(2);
+      }
+    }
+
+    function checarConflito(data, hora) {
+      return estado.agendamentos.find(a => a.data === data && a.hora === hora && a.status !== "cancelado");
+    }
+
+    ["ag-data", "ag-hora"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        const d = document.getElementById("ag-data").value;
+        const h = document.getElementById("ag-hora").value;
+        const conflito = checarConflito(d, h);
+        const box = document.getElementById("aviso-conflito");
+        if (conflito) {
+          document.getElementById("aviso-conflito-texto").textContent =
+            `Horário ocupado por ${conflito.cliente} (${conflito.servico}) às ${h}.`;
+          box.classList.remove("hidden");
+        } else {
+          box.classList.add("hidden");
+        }
+      });
+    });
+
+    document.getElementById("form-agendamento").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = document.getElementById("ag-data").value;
+      const hora = document.getElementById("ag-hora").value;
+      const clienteId = document.getElementById("ag-cliente-select").value;
+      const cliObj = estado.clientes.find(c => c.id === clienteId);
+
+      if (!cliObj) {
+        mostrarToast("Selecione uma cliente na lista!", "⚠️");
+        return;
+      }
+
+      const selSrv = document.getElementById("ag-servico-select");
+      const srvObj = estado.servicos.find(s => s.id === selSrv.value);
+      const servico = srvObj ? srvObj.nome : "Atendimento";
+      const valor = parseFloat(document.getElementById("ag-valor").value);
+
+      const conflito = checarConflito(data, hora);
+      if (conflito) {
+        document.getElementById("aviso-conflito-texto").textContent =
+          `Já existe atendimento de ${conflito.cliente} às ${hora} neste dia!`;
+        document.getElementById("aviso-conflito").classList.remove("hidden");
+        mostrarToast("Conflito de horário bloqueado!", "⚠️");
+        return;
+      }
+
+      estado.agendamentos.push({
+        id: "ag_" + Date.now(),
+        data,
+        hora,
+        clienteId: cliObj.id,
+        cliente: cliObj.nome,
+        whatsapp: cliObj.whatsapp || "",
+        servico,
+        valor,
+        status: "agendado",
+        avisada: false
+      });
+
+      salvarEstado();
+      document.getElementById("aviso-conflito").classList.add("hidden");
+      document.getElementById("ag-cliente-select").value = "";
+      document.getElementById("ag-servico-select").value = "";
+      document.getElementById("ag-valor").value = "";
+      document.getElementById("filtro-data-agenda").value = data;
+
+      atualizarInterfaceCompleta();
+      mostrarToast(`Agendado: ${cliObj.nome} às ${hora}!`, "📅");
+    });
+
+    function mudarModoAgenda(modo) {
+      modoAgenda = modo;
+      const bDiario = document.getElementById("btn-agenda-diario");
+      const bSemanal = document.getElementById("btn-agenda-semanal");
+      if (modo === "diario") {
+        bDiario.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold btn-brand-grad transition";
+        bSemanal.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted transition";
+      } else {
+        bSemanal.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold btn-brand-grad transition";
+        bDiario.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold text-muted transition";
+      }
+      renderizarAgenda();
+    }
+
+    function renderizarAgenda() {
+      const container = document.getElementById("lista-agenda");
+      const dataBase = document.getElementById("filtro-data-agenda").value || getHojeISO();
+
+      let lista = [];
+      if (modoAgenda === "diario") {
+        lista = estado.agendamentos.filter(a => a.data === dataBase);
+      } else {
+        const limite = somarDiasISO(dataBase, 6);
+        lista = estado.agendamentos.filter(a => a.data >= dataBase && a.data <= limite);
+      }
+
+      lista.sort((a, b) => a.data.localeCompare(b.data) || a.hora.localeCompare(b.hora));
+
+      if (!lista.length) {
+        container.innerHTML = `
+          <div class="text-center py-5 border border-dashed rounded-xl app-subcard">
+            <p class="text-xs font-semibold text-muted">Nenhum horário marcado neste período.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = lista.map(ag => {
+        const concluido = ag.status === "concluido";
+        const dataCompleta = formatarDataBR(ag.data);
+        return `
+          <div class="app-subcard border rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 badge-brand-soft">
+                  📅 ${dataCompleta}
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold tabular-nums whitespace-nowrap shrink-0 ${concluido ? 'bg-emerald-100 text-emerald-800' : 'btn-brand-grad'}">
+                  ${ag.hora}
+                </span>
+                <strong class="text-xs font-bold truncate">${ag.cliente}</strong>
+                ${ag.avisada && !concluido ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 whitespace-nowrap shrink-0">✓ Avisada</span>` : ""}
+              </div>
+              <p class="text-[11px] text-muted mt-0.5 truncate">
+                ${ag.servico} • <strong class="tabular-nums" style="color: var(--text-main);">${formatarMoeda(ag.valor)}</strong>
+              </p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              ${!concluido ? `
+                <button onclick="enviarLembreteWhatsApp('${ag.id}')"
+                  class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 font-bold text-[11px] transition">
+                  📲 Lembrete
+                </button>
+                <button onclick="concluirAtendimento('${ag.id}')"
+                  class="px-2.5 py-1 rounded-lg btn-brand-grad font-bold text-[11px] shadow-xs transition">
+                  ✓ Concluir + Caixa
+                </button>
+              ` : `
+                <span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px]">
+                  ✓ Pago no Caixa
+                </span>
+              `}
+              <button onclick="excluirAgendamento('${ag.id}')" title="Remover"
+                class="w-6 h-6 rounded-lg app-card border text-muted hover:text-rose-600 font-bold text-[10px] flex items-center justify-center transition">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function concluirAtendimento(id) {
+      const ag = estado.agendamentos.find(a => a.id === id);
+      if (!ag || ag.status === "concluido") return;
+
+      ag.status = "concluido";
+      estado.caixa.unshift({
+        id: "cx_" + Date.now(),
+        tipo: "entrada",
+        descricao: `${ag.servico} — ${ag.cliente}`,
+        valor: ag.valor,
+        data: ag.data
+      });
+
+      salvarEstado();
+      atualizarInterfaceCompleta();
+      mostrarToast(`+${formatarMoeda(ag.valor)} lançado no Caixa!`, "💰");
+    }
+
+    function excluirAgendamento(id) {
+      estado.agendamentos = estado.agendamentos.filter(a => a.id !== id);
+      salvarEstado();
+      atualizarInterfaceCompleta();
+      mostrarToast("Agendamento removido.", "🗑️");
+    }
+
+    // =========================================================================
+    // ABA 2: CLIENTES
+    // =========================================================================
+    document.getElementById("form-cliente").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("cli-nome").value.trim();
+      const whatsapp = document.getElementById("cli-whatsapp").value.trim();
+      const aniversario = document.getElementById("cli-aniversario").value.trim();
+      const obs = document.getElementById("cli-obs").value.trim();
+
+      const novoId = "cli_" + Date.now();
+      estado.clientes.unshift({
+        id: novoId,
+        nome,
+        whatsapp,
+        aniversario,
+        obs
+      });
+
+      salvarEstado();
+      e.target.reset();
+      atualizarInterfaceCompleta();
+      document.getElementById("ag-cliente-select").value = novoId;
+      mostrarToast(`Cliente ${nome} cadastrada!`, "👩");
+    });
+
+    function agendarParaCliente(clienteId, nomeCliente) {
+      popularSelectClientes();
+      document.getElementById("ag-cliente-select").value = clienteId;
+      trocarAba("agenda");
+      document.getElementById("ag-hora").focus();
+      mostrarToast(`Preenchendo horário para ${nomeCliente}`, "📅");
+    }
+
+    function abrirWhatsAppDireto(nome, whatsapp) {
+      const tel = limparNumeroWhatsApp(whatsapp);
+      if (!tel) {
+        mostrarToast("Cliente sem WhatsApp cadastrado.", "⚠️");
+        return;
+      }
+      const msg = `Olá ${nome}! Tudo bem? Aqui é do *${estado.visual.titulo}* ✨`;
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function excluirCliente(id) {
+      estado.clientes = estado.clientes.filter(c => c.id !== id);
+      salvarEstado();
+      atualizarInterfaceCompleta();
+      mostrarToast("Cliente removida.", "🗑️");
+    }
+
+    function renderizarClientes() {
+      popularSelectClientes();
+
+      const termo = (document.getElementById("busca-cliente").value || "").trim().toLowerCase();
+      const filtradas = estado.clientes.filter(c =>
+        c.nome.toLowerCase().includes(termo) || (c.whatsapp && c.whatsapp.toLowerCase().includes(termo))
+      );
+
+      const lista = document.getElementById("lista-clientes");
+      if (!filtradas.length) {
+        lista.innerHTML = `<p class="text-xs text-center text-muted py-4">Nenhuma cliente encontrada.</p>`;
+        return;
+      }
+
+      lista.innerHTML = filtradas.map(c => {
+        const historico = estado.agendamentos.filter(
+          a => (a.clienteId === c.id || a.cliente.toLowerCase() === c.nome.toLowerCase()) && a.status === "concluido"
+        );
+        const qtdVisitas = historico.length;
+        const totalGasto = historico.reduce((acc, item) => acc + Number(item.valor || 0), 0);
+
+        return `
+          <div class="app-subcard border rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <strong class="text-xs font-bold truncate">${c.nome}</strong>
+                ${c.aniversario ? `<span class="text-[10px] px-1.5 py-0.5 rounded badge-brand-soft font-semibold tabular-nums">🎂 ${c.aniversario}</span>` : ""}
+              </div>
+              <p class="text-[11px] text-muted tabular-nums">
+                📱 ${c.whatsapp || "Sem telefone"} • <span class="text-brand-primary font-semibold">${qtdVisitas} atend.</span> (<strong>${formatarMoeda(totalGasto)}</strong>)
+              </p>
+              ${c.obs ? `<p class="text-[10px] text-muted italic truncate">“${c.obs}”</p>` : ""}
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button onclick="abrirWhatsAppDireto('${c.nome.replace(/'/g, "\\'")}', '${c.whatsapp || ""}')"
+                class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-700 font-bold text-[11px] transition">
+                WhatsApp
+              </button>
+              <button onclick="agendarParaCliente('${c.id}', '${c.nome.replace(/'/g, "\\'")}')"
+                class="px-2.5 py-1 rounded-lg btn-brand-grad font-bold text-[11px] transition">
+                Agendar
+              </button>
+              <button onclick="excluirCliente('${c.id}')" title="Excluir"
+                class="w-6 h-6 rounded-lg app-card border text-muted font-bold text-[10px] flex items-center justify-center">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ABA 3: SERVIÇOS
+    // =========================================================================
+    document.getElementById("form-servico").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("srv-nome").value.trim();
+      const preco = parseFloat(document.getElementById("srv-preco").value);
+      estado.servicos.push({ id: "srv_" + Date.now(), nome, preco });
+      salvarEstado();
+      e.target.reset();
+      renderizarServicos();
+      mostrarToast(`Serviço "${nome}" adicionado!`, "💅");
+    });
+
+    function excluirServico(id) {
+      estado.servicos = estado.servicos.filter(s => s.id !== id);
+      salvarEstado();
+      renderizarServicos();
+      mostrarToast("Serviço removido.", "🗑️");
+    }
+
+    function renderizarServicos() {
+      const sel = document.getElementById("ag-servico-select");
+      const valAtual = sel.value;
+      sel.innerHTML = `<option value="">Escolha um serviço...</option>` +
+        estado.servicos.map(s => `<option value="${s.id}">${s.nome} — ${formatarMoeda(s.preco)}</option>`).join("");
+      if (estado.servicos.some(s => s.id === valAtual)) sel.value = valAtual;
+
+      const lista = document.getElementById("lista-servicos");
+      if (!estado.servicos.length) {
+        lista.innerHTML = `<p class="text-xs text-center text-muted py-4">Nenhum serviço cadastrado.</p>`;
+        return;
+      }
+
+      lista.innerHTML = estado.servicos.map(s => `
+        <div class="app-subcard border rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold truncate">${s.nome}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-extrabold text-brand-primary tabular-nums">${formatarMoeda(s.preco)}</span>
+            <button onclick="excluirServico('${s.id}')"
+              class="w-6 h-6 rounded-lg app-card border text-muted font-bold text-[10px] flex items-center justify-center">
+              ✕
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // ABA 4: CAIXA (BALANÇO FINANCEIRO EXCLUSIVO AQUI)
+    // =========================================================================
+    document.getElementById("form-caixa").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const tipo = document.getElementById("cx-tipo").value;
+      const valor = parseFloat(document.getElementById("cx-valor").value);
+      const data = document.getElementById("cx-data").value || getHojeISO();
+      const descricao = document.getElementById("cx-descricao").value.trim();
+
+      estado.caixa.unshift({
+        id: "cx_" + Date.now(),
+        tipo,
+        descricao,
+        valor,
+        data
+      });
+
+      salvarEstado();
+      document.getElementById("cx-valor").value = "";
+      document.getElementById("cx-descricao").value = "";
+      renderizarCaixa();
+      mostrarToast(tipo === "entrada" ? "Entrada registrada!" : "Saída registrada!", "💰");
+    });
+
+    function excluirLancamentoCaixa(id) {
+      estado.caixa = estado.caixa.filter(c => c.id !== id);
+      salvarEstado();
+      renderizarCaixa();
+      mostrarToast("Lançamento removido.", "🗑️");
+    }
+
+    function renderizarCaixa() {
+      let entradas = 0;
+      let saidas = 0;
+      estado.caixa.forEach(item => {
+        if (item.tipo === "entrada") entradas += Number(item.valor || 0);
+        else saidas += Number(item.valor || 0);
+      });
+      const saldo = entradas - saidas;
+
+      document.getElementById("caixa-total-entradas").textContent = formatarMoeda(entradas);
+      document.getElementById("caixa-total-saidas").textContent = formatarMoeda(saidas);
+      const elSaldo = document.getElementById("caixa-saldo-liquido");
+      elSaldo.textContent = formatarMoeda(saldo);
+      elSaldo.className = `text-sm font-extrabold tabular-nums mt-0.5 truncate ${saldo >= 0 ? "" : "text-rose-600"}`;
+
+      const ordenados = [...estado.caixa].sort((a, b) => b.data.localeCompare(a.data));
+      document.getElementById("caixa-qtd-itens").textContent = `${ordenados.length} lançamentos`;
+
+      const lista = document.getElementById("lista-caixa");
+      if (!ordenados.length) {
+        lista.innerHTML = `<p class="text-xs text-center text-muted py-4">Nenhum lançamento no caixa.</p>`;
+        return;
+      }
+
+      lista.innerHTML = ordenados.map(item => {
+        const isEntrada = item.tipo === "entrada";
+        return `
+          <div class="app-subcard border rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">${item.descricao}</p>
+              <span class="text-[10px] text-muted tabular-nums">${formatarDataBR(item.data)} • ${isEntrada ? "Entrada" : "Saída"}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-extrabold tabular-nums ${isEntrada ? "text-emerald-600" : "text-rose-600"}">
+                ${isEntrada ? "+" : "-"} ${formatarMoeda(item.valor)}
+              </span>
+              <button onclick="excluirLancamentoCaixa('${item.id}')"
+                class="w-6 h-6 rounded-lg app-card border text-muted font-bold text-[10px] flex items-center justify-center">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // VISÕES 3 E 4: BLOQUEIO PIX E PAINEL ADMIN
+    // =========================================================================
+    function copiarPix() {
+      const input = document.getElementById("input-chave-pix");
+      input.select();
+      input.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      mostrarToast("Chave Pix copiada!", "📋");
+    }
+
+    function alternarAssinaturaAdmin(id) {
+      const sub = estado.assinantes.find(s => s.id === id);
+      if (!sub) return;
+      sub.ativo = !sub.ativo;
+      salvarEstado();
+      renderizarAdmin();
+      mostrarToast(sub.ativo ? `${sub.estudio} ATIVADO!` : `${sub.estudio} BLOQUEADO!`, sub.ativo ? "🟢" : "🔒");
+    }
+
+    function renderizarAdmin() {
+      const ativos = estado.assinantes.filter(s => s.ativo);
+      const mrr = ativos.reduce((acc, s) => acc + Number(s.valor || 0), 0);
+
+      document.getElementById("admin-total-ativos").textContent = `${ativos.length} / ${estado.assinantes.length}`;
+      document.getElementById("admin-mrr").textContent = formatarMoeda(mrr);
+
+      const lista = document.getElementById("lista-admin-assinantes");
+      lista.innerHTML = estado.assinantes.map(s => `
+        <div class="app-subcard border rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <strong class="text-xs font-bold truncate">${s.estudio}</strong>
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${s.ativo ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                ${s.ativo ? "ATIVO" : "BLOQUEADO"}
+              </span>
+            </div>
+            <p class="text-[11px] text-muted truncate mt-0.5">${s.responsavel} • ${s.cidade} • <strong class="tabular-nums">${formatarMoeda(s.valor)}/mês</strong></p>
+          </div>
+          <button onclick="alternarAssinaturaAdmin('${s.id}')"
+            class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${s.ativo ? "bg-amber-100 text-amber-900 hover:bg-amber-200" : "bg-emerald-600 text-white hover:bg-emerald-500"}">
+            ${s.ativo ? "Bloquear" : "Ativar"}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function atualizarInterfaceCompleta() {
+      aplicarVisualCompleto();
+      renderizarServicos();
+      renderizarClientes();
+      renderizarAgenda();
+      renderizarCaixa();
+      verificarLembretes30Min();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      iniciarSplashAutomatica();
+
+      const hoje = getHojeISO();
+      document.getElementById("ag-data").value = hoje;
+      document.getElementById("filtro-data-agenda").value = hoje;
+      document.getElementById("cx-data").value = hoje;
+
+      atualizarInterfaceCompleta();
+      setInterval(verificarLembretes30Min, 30000);
+
+      // Registra o Service Worker quando hospedado em servidor HTTPS (Netlify)
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
